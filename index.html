@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101327">
+  <title>El Cid Campeador</title>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: dark }
+    body {
+      margin: 0;
+      background-color: #101327;
+      background-image: radial-gradient(ellipse, #27305277, #08091b99),
+        radial-gradient(#43486755 1px, transparent 1px);
+      background-size: auto, 6px 6px;
+      font: bold 16px monospace;
+      user-select: none;
+    }
+    main {
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: clamp(18px, 3vh, 30px);
+    }
+    #frame {
+      --trim: #daa658;
+      width: min(93vw, (100vh - 114px) * 16 / 9, 1344px);
+      width: min(93vw, (100dvh - 114px) * 16 / 9, 1344px);
+      position: relative;
+      aspect-ratio: 16 / 9;
+      box-shadow: 0 0 0 3px #151328, 0 0 0 5px var(--trim),
+        0 0 0 8px #503249, 0 0 0 10px #08091b, 0 19px 44px #05051499;
+      touch-action: none;
+    }
+    .corner {
+      position: absolute;
+      width: 17px;
+      height: 17px;
+      background: linear-gradient(135deg, #fff1ab 22%, var(--trim) 22% 73%, #9e5950 73%);
+      border: 3px solid #24192c;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+    .corner::before { content: ""; width: 5px; height: 5px; background: #834238 }
+    .corner:nth-of-type(1) { top: -10px; left: -10px }
+    .corner:nth-of-type(2) { top: -10px; right: -10px }
+    .corner:nth-of-type(3) { bottom: -10px; left: -10px }
+    .corner:nth-of-type(4) { bottom: -10px; right: -10px }
+    canvas { display: block; image-rendering: pixelated }
+    #world { width: 100%; height: 100% }
+    button {
+      cursor: pointer;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:focus-visible { outline: 3px solid #fff8c0; outline-offset: 2px }
+    button:hover { filter: brightness(1.16) }
+    button canvas { width: 100% }
+    #action {
+      width: 33.333%;
+      position: absolute;
+      left: 33.333%;
+      top: 46%;
+      transition: transform 80ms;
+    }
+    #action:hover { transform: translateY(-4%) }
+    #action:active { transform: translateY(5%) }
+    #tools {
+      position: absolute;
+      top: 3.7%;
+      right: 2.1%;
+      display: flex;
+      gap: 1.1cqw;
+    }
+    #frame { container-type: inline-size }
+    #tools button { width: 4.6cqw }
+    #keys { width: min(82vw, 535px); margin-top: 5px }
+    #pad { display: none; width: 100%; justify-content: space-between; touch-action: none }
+    #pad button { width: clamp(50px, 14vw, 76px) }
+    #pad button.active { transform: translateY(3px); filter: brightness(1.4) }
+    #right { margin-right: auto; margin-left: 12px }
+    #jump { margin-left: auto }
+    .sr {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    main:fullscreen { background: #101327 }
+    main:fullscreen #frame { width: min(100vw, 100dvh * 16 / 9); box-shadow: none }
+    main:fullscreen :is(.corner, #keys) { display: none }
+    @media (pointer: coarse), (max-width: 720px) {
+      #frame { width: min(94vw, (100dvh - 120px) * 16 / 9) }
+      #keys { display: none }
+      #pad { display: flex }
+      #tools button { width: max(29px, 5.5cqw) }
+      main:fullscreen #frame { width: min(100vw, (100dvh - 105px) * 16 / 9) }
+    }
+    @media (orientation: landscape) and (max-height: 560px) {
+      #keys, .corner { display: none }
+      #frame, main:fullscreen #frame { width: min(100vw, 100dvh * 16 / 9); box-shadow: none }
+      #pad { position: absolute; bottom: 3%; width: 94%; opacity: .8; pointer-events: none }
+      #pad button { width: 13vh; pointer-events: auto }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="sr">El Cid Campeador</h1>
+    <p id="instructions" class="sr">Head right to the gates of Valencia. Collect gold and jump
+      on boars. Red pennants mark checkpoints. Use the arrow keys or A and D to move.
+      Press Space, W or Up to jump. P pauses and R restarts.</p>
+    <div id="frame">
+      <canvas id="world" width="480" height="270" aria-label="Road to Valencia" aria-describedby="instructions"></canvas>
+      <i class="corner"></i><i class="corner"></i><i class="corner"></i><i class="corner"></i>
+      <div id="tools">
+        <button id="sound" aria-label="Mute" title="Mute (M)"></button>
+        <button id="pause" aria-label="Pause" title="Pause (P)" hidden></button>
+        <button id="full" aria-label="Full screen" title="Full screen (F)"></button>
+      </div>
+      <button id="action" aria-label="Start game" title="Start game (Enter)"></button>
+    </div>
+    <canvas id="keys" width="292" height="16" aria-label="Arrows to move, Space to jump, P to pause, R to restart"></canvas>
+    <div id="pad">
+      <button id="left" aria-label="Move left"></button>
+      <button id="right" aria-label="Move right"></button>
+      <button id="jump" aria-label="Jump"></button>
+    </div>
+    <span class="sr" id="status" role="status"></span>
+  </main>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
